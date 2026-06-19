@@ -1,4 +1,4 @@
-import { Outlet, Link, useLocation, useNavigate } from "react-router";
+import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import { Home, Package, Pill, Bell, Clock, LogOut } from "lucide-react";
 import { useAuth } from "../../../contexts/AuthContext";
 import logo from "../../../imports/neurodispenser.png";

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { User, TrendingUp, Calendar, UserCircle, Plus } from "lucide-react";
 import { getPatients } from "../../../services/patients";
 import { getLogs } from "../../../services/logs";
-import { Link } from "react-router";
+import { Link } from "react-router-dom";
 
 interface Patient {
   id: string;
