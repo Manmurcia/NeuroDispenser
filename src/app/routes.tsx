@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./components/Login";
+import Register from "./components/Register";
 import CaregiverLayout from "./components/caregiver/CaregiverLayout";
 import CaregiverHome from "./components/caregiver/CaregiverHome";
 import Dispenser from "./components/caregiver/Dispenser";
@@ -25,6 +26,10 @@ export const router = createBrowserRouter([
   {
     path: "/login",
     Component: Login,
+  },
+  {
+    path: "/register",
+    Component: Register,
   },
   {
     path: "/caregiver",

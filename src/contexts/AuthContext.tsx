@@ -1,3 +1,6 @@
+// src/contexts/AuthContext.tsx
+// VERSIÓN COMPLETA — incluye soporte de "name" en el registro
+
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 import {
   signInWithEmailAndPassword,
@@ -17,8 +20,9 @@ interface AuthContextType {
   logout: () => void;
   isAuthenticated: boolean;
   firebaseUser: User | null;
+  userName: string | null;
   loginWithEmail: (email: string, password: string) => Promise<void>;
-  registerWithEmail: (email: string, password: string, role: UserRole) => Promise<void>;
+  registerWithEmail: (email: string, password: string, role: UserRole, name: string) => Promise<void>;
   authLoading: boolean;
   authError: string | null;
 }
@@ -27,6 +31,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<UserRole>(null);
+  const [userName, setUserName] = useState<string | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -39,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const userDoc = await getDoc(doc(db, "users", user.uid));
           if (userDoc.exists()) {
             setRole(userDoc.data().role as UserRole);
+            setUserName(userDoc.data().name ?? null);
           }
         } catch {
           const savedRole = localStorage.getItem("userRole") as UserRole;
@@ -60,6 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     setRole(null);
+    setUserName(null);
     localStorage.removeItem("userRole");
     if (firebaseUser) {
       try { await signOut(auth); } catch { /* ignorar */ }
@@ -74,34 +81,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (userDoc.exists()) {
         const userRole = userDoc.data().role as UserRole;
         setRole(userRole);
+        setUserName(userDoc.data().name ?? null);
         if (userRole) localStorage.setItem("userRole", userRole);
       }
     } catch (err: any) {
-      const msg =
-        err.code === "auth/invalid-credential" ? "Correo o contraseña incorrectos" :
-        err.code === "auth/user-not-found"      ? "Usuario no encontrado" :
-                                                  "Error al iniciar sesión";
+      const msg = err.code === "auth/invalid-credential"
+        ? "Correo o contraseña incorrectos"
+        : err.code === "auth/user-not-found"
+        ? "Usuario no encontrado"
+        : "Error al iniciar sesión";
       setAuthError(msg);
       throw new Error(msg);
     }
   };
 
-  const registerWithEmail = async (email: string, password: string, userRole: UserRole) => {
+  // ── Registro con nombre, email, contraseña y rol ───────────────────────────
+  const registerWithEmail = async (email: string, password: string, userRole: UserRole, name: string) => {
     setAuthError(null);
     try {
       const credential = await createUserWithEmailAndPassword(auth, email, password);
       await setDoc(doc(db, "users", credential.user.uid), {
+        name,
         email,
         role: userRole,
         createdAt: new Date().toISOString(),
       });
       setRole(userRole);
+      setUserName(name);
       if (userRole) localStorage.setItem("userRole", userRole);
     } catch (err: any) {
-      const msg =
-        err.code === "auth/email-already-in-use" ? "El correo ya está registrado" :
-        err.code === "auth/weak-password"         ? "La contraseña debe tener al menos 6 caracteres" :
-                                                    "Error al registrar usuario";
+      const msg = err.code === "auth/email-already-in-use"
+        ? "El correo ya está registrado"
+        : err.code === "auth/weak-password"
+        ? "La contraseña debe tener al menos 6 caracteres"
+        : err.code === "auth/invalid-email"
+        ? "El correo no es válido"
+        : "Error al registrar usuario";
       setAuthError(msg);
       throw new Error(msg);
     }
@@ -109,10 +124,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={{
-      role, login, logout,
+      role,
+      login,
+      logout,
       isAuthenticated: role !== null,
-      firebaseUser, loginWithEmail, registerWithEmail,
-      authLoading, authError,
+      firebaseUser,
+      userName,
+      loginWithEmail,
+      registerWithEmail,
+      authLoading,
+      authError,
     }}>
       {children}
     </AuthContext.Provider>

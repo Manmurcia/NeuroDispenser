@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import logo from "../../imports/neurodispenser.png";
 
@@ -78,6 +78,12 @@ export default function Login() {
             {loading ? "Ingresando..." : "Ingresar"}
           </button>
         </form>
+        <p className="text-center text-sm text-gray-500 mt-6">
+          ¿No tienes cuenta? {" "}
+          <Link to="/register" className="text-blue-600 font-medium hover:underline">
+            Regístrate
+          </Link>
+        </p>
       </div>
     </div>
   );
